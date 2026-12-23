@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="ja">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Playwright Codegen</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background: #f4f5f7;
+      color: #222;
+      max-width: 640px;
+      margin: 60px auto;
+      padding: 20px;
+    }
+
+    .workspace {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: white;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 24px;
+      margin: 16px 0;
+    }
+
+    .status {
+      font-size: 14px;
+      margin-top: 8px;
+    }
+
+    .available {
+      color: #16a34a;
+    }
+
+    .busy {
+      color: #d97706;
+    }
+
+    .unknown {
+      color: #888;
+    }
+
+    .connect {
+      background: #2563eb;
+      color: white;
+      text-decoration: none;
+      padding: 10px 20px;
+      border-radius: 6px;
+    }
+
+    .connect:hover {
+      background: #1d4ed8;
+    }
+
+    .connect.disabled {
+      background: #ddd;
+      color: #888;
+      pointer-events: none;
+      cursor: not-allowed;
+    }
+
+    .note {
+      color: #666;
+      font-size: 14px;
+    }
+  </style>
+</head>
+
+<body>
+  <h1>Playwright Codegen</h1>
+  <p>空いているWorkspaceを選択してください。</p>
+
+  <div id="workspaces"></div>
+
+  <p class="note">
+    各Workspaceは1人のみ接続できます。
+  </p>
+
+  <p class="note">
+    5秒ごとに使用状況を更新
+  </p>
+
+  <script>
+    const WORKSPACE_COUNT = 3;
+    const REFRESH_INTERVAL = 5000;
+
+    const container =
+      document.getElementById("workspaces");
+
+    const workspaces = [];
+
+    for (let i = 1; i <= WORKSPACE_COUNT; i++) {
+      const num = String(i).padStart(2, "0");
+      const name = `workspace${num}`;
+
+      const params = new URLSearchParams({
+        autoconnect: "true",
+        resize: "scale",
+        reconnect: "true",
+        reconnect_delay: "1000",
+        path: `${name}/websockify`
+      });
+
+      container.insertAdjacentHTML("beforeend", `
+                <div class="workspace">
+                    <div>
+                        <strong>Workspace ${num}</strong>
+                        <div id="${name}-status"
+                             class="status unknown">
+                            ● 確認中
+                        </div>
+                    </div>
+
+                    <a id="${name}-connect"
+                       class="connect disabled"
+                       data-url="/${name}/vnc.html?${params}"
+                       aria-disabled="true"
+                       target="_blank"
+                       rel="noopener">
+                        接続する
+                    </a>
+                </div>
+            `);
+
+      workspaces.push(name);
+    }
+
+    async function updateStatus(name) {
+      const statusElement =
+        document.getElementById(`${name}-status`);
+
+      const connectElement =
+        document.getElementById(`${name}-connect`);
+
+      let status = "unknown";
+
+      try {
+        const response = await fetch(
+          `/api/${name}/status`,
+          {
+            cache: "no-store",
+            signal: AbortSignal.timeout(4000)
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error(`HTTP ${response.status}`);
+        }
+
+        const data = await response.json();
+        status = data.status;
+
+      } catch {
+        status = "unknown";
+      }
+
+      if (status === "available") {
+        statusElement.textContent = "● 空き";
+        statusElement.className = "status available";
+
+        connectElement.classList.remove("disabled");
+        connectElement.setAttribute(
+          "href", connectElement.dataset.url
+        );
+        connectElement.setAttribute(
+          "aria-disabled", "false"
+        );
+
+      } else {
+        const busy = status === "busy";
+
+        statusElement.textContent =
+          busy ? "● 使用中" : "● 状態取得不可";
+
+        statusElement.className =
+          `status ${busy ? "busy" : "unknown"}`;
+
+        connectElement.classList.add("disabled");
+        connectElement.removeAttribute("href");
+        connectElement.setAttribute(
+          "aria-disabled", "true"
+        );
+      }
+    }
+
+    async function refreshAll() {
+      await Promise.all(
+        workspaces.map(updateStatus)
+      );
+
+      setTimeout(refreshAll, REFRESH_INTERVAL);
+    }
+
+    refreshAll();
+  </script>
+</body>
+
+</html>
