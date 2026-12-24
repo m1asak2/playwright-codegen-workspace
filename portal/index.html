@@ -83,8 +83,12 @@
     5秒ごとに使用状況を更新
   </p>
 
+  <script src="/config.js"></script>
+
   <script>
-    const WORKSPACE_COUNT = 3;
+    const WORKSPACE_COUNT =
+      window.PORTAL_CONFIG.workspaceCount;
+
     const REFRESH_INTERVAL = 5000;
 
     const container =

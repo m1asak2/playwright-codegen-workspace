@@ -47,8 +47,10 @@ COPY start-codegen.sh /usr/local/bin/start-codegen.sh
 
 RUN chmod 755 /usr/local/bin/start-codegen.sh
 
-WORKDIR /tmp/playwright-home
-RUN mkdir -p /tmp/.X11-unix && \
+RUN mkdir -p /tmp/playwright-home && \
+  chgrp -R 0 /tmp/playwright-home && \
+  chmod -R g=u /tmp/playwright-home && \
+  mkdir -p /tmp/.X11-unix && \
   chown root:root /tmp/.X11-unix && \
   chmod 1777 /tmp/.X11-unix
 
