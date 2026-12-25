@@ -1,1 +1,10 @@
 *.bak
+.pyc
+__pycache__
+.env
+.cache
+.pytest_cache
+.bash_history
+.pytest_cache
+*.log.*
+*.log
