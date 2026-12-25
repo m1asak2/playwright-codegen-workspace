@@ -3,11 +3,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 VNC_PORT = 5900
+PLAYWRIGHT_PORT = 3000
 STATUS_PORT = 6081
 
 
-def is_busy() -> bool:
-    port_hex = f"{VNC_PORT:04X}"
+def connection_status() -> dict:
+    connected_ports = set()
+    monitored_ports = {VNC_PORT, PLAYWRIGHT_PORT}
 
     for path in ("/proc/net/tcp", "/proc/net/tcp6"):
         try:
@@ -16,18 +18,25 @@ def is_busy() -> bool:
 
                 for line in f:
                     fields = line.split()
-                    local_port = fields[1].split(":")[-1]
-                    state = fields[3]
+                    if fields[3] != "01":
+                        continue
 
-                    if local_port == port_hex and state == "01":
-                        return True
+                    local_port = int(fields[1].split(":")[-1], 16)
+                    if local_port in monitored_ports:
+                        connected_ports.add(local_port)
 
         except FileNotFoundError:
             if path == "/proc/net/tcp6":
                 continue
             raise
 
-    return False
+    busy = bool(connected_ports)
+    return {
+        "busy": busy,
+        "status": "busy" if busy else "available",
+        "vnc_connected": VNC_PORT in connected_ports,
+        "remote_connected": PLAYWRIGHT_PORT in connected_ports,
+    }
 
 
 class StatusHandler(BaseHTTPRequestHandler):
@@ -38,17 +47,14 @@ class StatusHandler(BaseHTTPRequestHandler):
             return
 
         try:
-            busy = is_busy()
-
-            self.send_json(200, {
-                "busy": busy,
-                "status": "busy" if busy else "available"
-            })
+            self.send_json(200, connection_status())
 
         except OSError:
             self.send_json(503, {
                 "busy": None,
-                "status": "unknown"
+                "status": "unknown",
+                "vnc_connected": None,
+                "remote_connected": None
             })
 
     def send_json(self, status_code, data):

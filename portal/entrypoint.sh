@@ -85,6 +85,11 @@ while [ "$i" -le "$WORKSPACE_COUNT" ]; do
         proxy_connect_timeout 2s;
         proxy_read_timeout 3s;
     }
+        location /playwright/${NAME}/ {
+        set \$playwright_backend ${HOST}:3000;
+        rewrite ^/playwright/${NAME}/(.*)\$ /\$1 break;
+        proxy_pass http://\$playwright_backend;
+    }
 
 EOF
 )

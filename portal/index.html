@@ -39,6 +39,10 @@
       color: #d97706;
     }
 
+    .remote {
+      color: #2563eb;
+    }
+
     .unknown {
       color: #888;
     }
@@ -71,12 +75,12 @@
 
 <body>
   <h1>Playwright Codegen</h1>
-  <p>空いているWorkspaceを選択してください。</p>
+  <p>空いているWorkspaceを選択するか、リモート実行中の画面を開いてください。</p>
 
   <div id="workspaces"></div>
 
   <p class="note">
-    各Workspaceは1人のみ接続できます。
+    各WorkspaceのnoVNC接続は1人までです。閲覧時も画面操作が可能です。
   </p>
 
   <p class="note">
@@ -132,6 +136,31 @@
       workspaces.push(name);
     }
 
+    function workspaceState(data) {
+      if (
+        (data?.status !== "available" && data?.status !== "busy") ||
+        typeof data.vnc_connected !== "boolean" ||
+        typeof data.remote_connected !== "boolean" ||
+        data.busy !== (data.vnc_connected || data.remote_connected) ||
+        data.status !== (data.busy ? "busy" : "available")
+      ) {
+        return { label: "状態取得不可", css: "unknown", enabled: false, action: "接続する" };
+      }
+
+      if (data.remote_connected) {
+        return {
+          label: data.vnc_connected ? "リモート実行中・閲覧中" : "リモート実行中",
+          css: "remote",
+          enabled: !data.vnc_connected,
+          action: "閲覧する"
+        };
+      }
+
+      return data.vnc_connected
+        ? { label: "Codegen利用中", css: "busy", enabled: false, action: "接続する" }
+        : { label: "空き", css: "available", enabled: true, action: "接続する" };
+    }
+
     async function updateStatus(name) {
       const statusElement =
         document.getElementById(`${name}-status`);
@@ -139,7 +168,7 @@
       const connectElement =
         document.getElementById(`${name}-connect`);
 
-      let status = "unknown";
+      let state = { label: "状態取得不可", css: "unknown", enabled: false, action: "接続する" };
 
       try {
         const response = await fetch(
@@ -155,16 +184,17 @@
         }
 
         const data = await response.json();
-        status = data.status;
+        state = workspaceState(data);
 
       } catch {
-        status = "unknown";
+        // Keep the unavailable state on request failure.
       }
 
-      if (status === "available") {
-        statusElement.textContent = "● 空き";
-        statusElement.className = "status available";
+      statusElement.textContent = `● ${state.label}`;
+      statusElement.className = `status ${state.css}`;
+      connectElement.textContent = state.action;
 
+      if (state.enabled) {
         connectElement.classList.remove("disabled");
         connectElement.setAttribute(
           "href", connectElement.dataset.url
@@ -174,14 +204,6 @@
         );
 
       } else {
-        const busy = status === "busy";
-
-        statusElement.textContent =
-          busy ? "● 使用中" : "● 状態取得不可";
-
-        statusElement.className =
-          `status ${busy ? "busy" : "unknown"}`;
-
         connectElement.classList.add("disabled");
         connectElement.removeAttribute("href");
         connectElement.setAttribute(
