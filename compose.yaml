@@ -12,6 +12,8 @@ x-playwright: &playwright
     SCREEN_WIDTH: "1600"
     SCREEN_HEIGHT: "900"
   restart: unless-stopped
+  networks:
+   - playwright
 services:
   workspace01:
     <<: *playwright
@@ -39,3 +41,9 @@ services:
       - workspace02
       - workspace03
     restart: unless-stopped
+    networks:
+      - playwright
+networks:
+  playwright:
+    external: true
+  
