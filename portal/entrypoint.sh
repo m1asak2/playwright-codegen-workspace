@@ -56,6 +56,7 @@ EOF
 
 # WorkspaceごとのNginx設定を生成
 LOCATIONS=""
+PLAYWRIGHT_UPSTREAM=""
 
 i=1
 
@@ -71,6 +72,9 @@ while [ "$i" -le "$WORKSPACE_COUNT" ]; do
         HOST="$NAME"
     fi
 
+    PLAYWRIGHT_UPSTREAM="${PLAYWRIGHT_UPSTREAM}
+        server ${HOST}:3000 resolve max_fails=0;"
+
     BLOCK=$(cat <<EOF
 
     location /${NAME}/ {
@@ -85,7 +89,7 @@ while [ "$i" -le "$WORKSPACE_COUNT" ]; do
         proxy_connect_timeout 2s;
         proxy_read_timeout 3s;
     }
-        location /playwright/${NAME}/ {
+    location /playwright/${NAME}/ {
         set \$playwright_backend ${HOST}:3000;
         rewrite ^/playwright/${NAME}/(.*)\$ /\$1 break;
         proxy_pass http://\$playwright_backend;
@@ -102,8 +106,9 @@ done
 
 export DNS_RESOLVER
 export LOCATIONS
+export PLAYWRIGHT_UPSTREAM
 
-envsubst '${DNS_RESOLVER} ${LOCATIONS}' \
+envsubst '${DNS_RESOLVER} ${LOCATIONS} ${PLAYWRIGHT_UPSTREAM}' \
     < /opt/portal/nginx.conf.template \
     > /tmp/portal/nginx.conf
 

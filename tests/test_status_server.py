@@ -30,19 +30,19 @@ class StatusTests(unittest.TestCase):
             })
 
     def test_available(self):
-        self.check(False, False, row(5900, state="0A") + row(3000, state="06") + row(43000, 3000))
+        self.check(False, False, row(5900, state="0A") + row(3001, state="06") + row(43000, 3001) + row(3000))
 
     def test_vnc_only(self):
         self.check(True, False, row(5900))
 
     def test_remote_only(self):
-        self.check(False, True, tcp6=row(3000))
+        self.check(False, True, tcp6=row(3001))
 
     def test_both(self):
-        self.check(True, True, row(5900), row(3000))
+        self.check(True, True, row(5900), row(3001))
 
     def test_missing_ipv6(self):
-        self.check(False, True, row(3000), None)
+        self.check(False, True, row(3001), None)
 
     def test_read_failure(self):
         handler = Mock()

@@ -3,7 +3,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 
 VNC_PORT = 5900
-PLAYWRIGHT_PORT = 3000
+PLAYWRIGHT_PORT = 3001  # Internal server, not rejected gate connections
 STATUS_PORT = 6081
 
 

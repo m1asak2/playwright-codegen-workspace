@@ -56,7 +56,9 @@ RUN mkdir -p /tmp/playwright-home && \
 
 COPY status-server.py /usr/local/bin/status-server.py
 
-EXPOSE 6080 6081
+COPY playwright-gate.cjs /usr/local/bin/playwright-gate.cjs
+
+EXPOSE 6080 6081 3000
 
 USER 1000:0
 
